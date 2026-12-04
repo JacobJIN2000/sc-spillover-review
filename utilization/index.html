@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Common spillover by utilization</title>
+<style>
+:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#182b3e;background:#f5f7fa}*{box-sizing:border-box}body{margin:0 auto;padding:32px 24px;max-width:1300px}a{color:#126b60}h1{margin:18px 0 8px}p{line-height:1.55;color:#536b7c}.controls{display:flex;gap:16px;flex-wrap:wrap;margin:24px 0}label{font-size:14px;font-weight:600}select{display:block;margin-top:7px;padding:10px;min-width:210px;border:1px solid #cbd8e0;border-radius:6px;background:white;font:inherit}.panel{background:white;padding:20px;border:1px solid #e1e8ee;border-radius:8px;margin:18px 0}.figure{display:block;width:100%;height:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px;text-align:left;border-bottom:1px solid #e4ebf0}th{background:#f5f8fb}small{color:#637889}
+</style></head><body>
+<a href="../">← Spillover Review</a>
+<h1>Common spillover by nearby utilization</h1>
+<p>Availability-repaired CCS data · Baseline Nearby · driving distance ≤5 km. Groups use the different-network neighborhood's mean utilization on days −5 to −2. The same Common events are used for same- and different-network trajectories within each group.</p>
+<div class="controls"><label>Group definition<select id="setting"><option value="tertiles">Utilization tertiles</option><option value="fixed_bands">Fixed bands: 0–10%, 10–20%, 20–40%</option></select></label><label>Minimum disruption duration<select id="duration"><option value="1">≥1 day</option><option value="2">≥2 days</option><option value="3">≥3 days</option></select></label></div>
+<p id="note"></p><div class="panel"><img id="figure" class="figure" alt="Actual and synthetic levels and effects with 95% confidence intervals"></div>
+<div class="panel"><h2>Day 0 effect</h2><table><thead><tr><th>Utilization group</th><th>Network</th><th>Events</th><th>ATT (hours/day)</th><th>95% CI</th></tr></thead><tbody id="table"></tbody></table></div>
+<small>Levels show mean actual and synthetic busy hours. Effect = actual − synthetic. Post-treatment intervals use 1,000 focal-station cluster bootstrap draws with fixed SC weights. Each level axis spans 10 hours and each effect axis spans 5 hours; triangles mark intervals extending beyond the axis. The fixed-band setting excludes utilization above 40%.</small>
+<script>
+let summary;
+const $=id=>document.getElementById(id);
+function render(){const setting=$('setting').value,duration=$('duration').value;
+  $('figure').src=`common_level_effect_${setting}_duration_ge${duration}.png`;
+  $('figure').alt=`${setting==='tertiles'?'Tertile':'Fixed-band'} Common trajectory, duration at least ${duration} days`;
+  $('note').textContent=setting==='tertiles'?'Tertiles: Low 0–18.7%; Middle 18.7–35.4%; High 35.4–74.6%.':'Fixed bands: 0–10%, 10–20%, and 20–40%. Events above 40% are excluded.';
+  $('table').replaceChildren(...summary[setting][duration].map(row=>{const tr=document.createElement('tr');for(const value of [row.group,row.network,row.events,row.att.toFixed(3),`[${row.lower.toFixed(3)}, ${row.upper.toFixed(3)}]`]){const td=document.createElement('td');td.textContent=value;tr.append(td)}return tr}));
+  history.replaceState(null,'',`#${setting}/${duration}`);
+}
+for(const id of ['setting','duration'])$(id).addEventListener('change',render);
+fetch('summary.json').then(r=>{if(!r.ok)throw Error('Summary unavailable');return r.json()}).then(data=>{summary=data;const [setting,duration]=location.hash.slice(1).split('/');if(summary[setting])$('setting').value=setting;if(['1','2','3'].includes(duration))$('duration').value=duration;render()}).catch(error=>{$('note').textContent=error.message});
+</script></body></html>
